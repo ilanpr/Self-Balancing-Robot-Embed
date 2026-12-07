@@ -102,3 +102,23 @@ Keterangan:
 - $\ddot{x}$: percepatan linier roda (m/s$^2$)
 
 Dari persamaan ini terlihat bahwa jika robot miring ke depan ($\theta > 0$), roda harus segera dipercepat ke depan ($\ddot{x} > 0$) supaya titik tumpu kembali berada di bawah pusat massa.
+
+### 5. Kontroler PID Diskret
+
+Sinyal koreksi kecepatan motor dihitung berdasarkan selisih (*error*) antara sudut target (*setpoint* $\theta_{\text{ref}}$, yaitu titik seimbang mekanis robot di sekitar $0^\circ$) dan sudut estimasi $\theta(t)$:
+
+$$e(t) = \theta_{\text{ref}} - \theta(t)$$
+
+Nilai output PID pada setiap siklus $\Delta t$ dirumuskan sebagai:
+
+$$u(t) = K_p \cdot e(t) + K_i \sum_{k=0}^{t} e(k)\,\Delta t + K_d \cdot \frac{e(t) - e(t - \Delta t)}{\Delta t}$$
+
+Keterangan peran tiap suku:
+- **$K_p$ (Proportional):** memberi dorongan awal sebanding dengan seberapa jauh robot miring dari titik tegak.
+- **$K_i$ (Integral):** mengoreksi sisa kemiringan kecil yang terus terjadi (*steady-state error*), misalnya akibat titik berat rangka sedikit tidak simetris.
+- **$K_d$ (Derivative):** meredam laju jatuh atau osilasi berlebih saat robot bergerak kembali menuju posisi tegak.
+
+Dalam implementasinya ke driver L298N dan motor DC nanti, ada tiga penyesuaian praktis yang perlu diterapkan:
+1. **Anti-windup:** membatasi nilai akumulasi integral agar tidak menumpuk berlebihan ketika motor sudah mentok atau robot tertahan.
+2. **Kompensasi Deadzone (`PWM_MIN`):** karena adanya gesekan statis gearbox motor DC serta drop tegangan pada transistor L298N, sinyal PWM kecil sering kali belum cukup untuk memutar roda. Nilai $|u(t)|$ yang berada di atas batas toleransi diam akan dinaikkan mulai dari `PWM_MIN` dan dibatasi maksimal sesuai resolusi PWM ESP32 (misalnya `255` pada 8-bit).
+3. **Batas Aman Kemiringan (*Fall Cutoff*):** jika $|\theta(t)|$ sudah melewati sudut jatuh tertentu (misalnya $> 40^\circ$), output motor diputus menjadi $0$ supaya roda tidak berputar terus saat robot tergeletak.
