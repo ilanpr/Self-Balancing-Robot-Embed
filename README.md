@@ -9,7 +9,7 @@ Proyek akhir (Final Project) **Praktikum Sistem Mikroprosesor dan Sistem Tertana
 - **NRP:** 5024241054
   
 - **Nama:** Ihsan Maulana Harjanto
-- **NRP:** 5024241090**
+- **NRP:** 5024241090
   
 Repository ini dibuat untuk mencatat proses pembuatan robot *self-balancing* beroda dua dari awal sampai bisa berdiri dan menyeimbangkan diri secara stabil. Semua progres mulai dari daftar komponen, rumus perhitungan, penjelasan algoritma, kode ESP32, desain 3D, sampai foto prototipe fisik akan didokumentasikan bertahap dan ditampilkan langsung di halaman ini.
 
