@@ -126,3 +126,7 @@ Dalam implementasinya ke driver L298N dan motor DC nanti, ada tiga penyesuaian p
 ## Algoritma Sistem
 
 *Bagian ini akan diisi diagram alir kerja sistem, urutan inisialisasi I2C dan PWM, kalibrasi awal MPU-6050, serta catatan proses tuning parameter PID. File pendukungnya akan disimpan di folder [`Algorithm/`](./Algorithm).*
+
+## Implementasi Kode
+
+*Kode program ESP32 akan ditambahkan pada tahap berikutnya di folder [`Code/`](./Code), beserta penjelasan pinout dan cara upload.*
