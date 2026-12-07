@@ -68,3 +68,37 @@ Perubahan sudutnya diintegrasikan tiap selang waktu pencuplikan $\Delta t$:
 $$\theta_{\text{gyro}}(t) = \theta(t - \Delta t) + \omega \cdot \Delta t$$
 
 Giroskop sangat responsif untuk gerakan mendadak dan kebal terhadap getaran linier, tetapi hasil integrasinya perlahan akan melenceng (*drift*) kalau dipakai sendirian dalam waktu lama.
+
+### 3. Penggabungan Sensor (*Complementary Filter*)
+
+Untuk menutupi kekurangan masing-masing sensor, keluaran giroskop dan akselerometer digabung menggunakan *Complementary Filter*:
+
+$$\theta(t) = \alpha \cdot \bigl(\theta(t - \Delta t) + \omega \cdot \Delta t\bigr) + (1 - \alpha) \cdot \theta_{\text{acc}}(t)$$
+
+Keterangan:
+- $\theta(t)$: estimasi sudut kemiringan robot saat ini (derajat).
+- $\Delta t$: waktu siklus loop kendali (detik).
+- $\alpha$: bobot kepercayaan terhadap giroskop, umumnya bernilai antara $0{,}96$ sampai $0{,}98$ dengan hubungan terhadap konstanta waktu $\tau$:
+
+$$\alpha = \frac{\tau}{\tau + \Delta t}$$
+
+Nilai $\alpha$ yang mendekati $1$ membuat sistem lebih percaya ke giroskop untuk respons cepat jangka pendek, sambil tetap dikoreksi perlahan oleh akselerometer sebesar $(1 - \alpha)$ supaya tidak mengalami *drift*. Sebagai pembanding saat pengujian nanti, 1D Kalman Filter juga bisa dicoba apabila noise getaran motor cukup besar.
+
+### 4. Model Sederhana Pendulum Terbalik (*Inverted Pendulum*)
+
+Secara mekanis, robot beroda dua berperilaku seperti pendulum terbalik yang bertumpu pada poros roda. Saat badan robot miring sebesar sudut $\theta$ (dalam radian) dari posisi tegak, gaya gravitasi menimbulkan torsi yang menarik robot jatuh:
+
+$$(I + m l^2)\ddot{\theta} - m g l \sin\theta = -m l \ddot{x} \cos\theta$$
+
+Untuk sudut kecil ($\sin\theta \approx \theta$ dan $\cos\theta \approx 1$), persamaannya dapat dilinierkan menjadi:
+
+$$(I + m l^2)\ddot{\theta} - m g l\,\theta = -m l \ddot{x}$$
+
+Keterangan:
+- $m$: massa badan robot (kg)
+- $l$: jarak pusat massa robot ke poros roda (m)
+- $I$: momen inersia badan robot terhadap pusat massanya ($\text{kg}\cdot\text{m}^2$)
+- $g$: percepatan gravitasi ($9{,}81\ \text{m/s}^2$)
+- $\ddot{x}$: percepatan linier roda (m/s$^2$)
+
+Dari persamaan ini terlihat bahwa jika robot miring ke depan ($\theta > 0$), roda harus segera dipercepat ke depan ($\ddot{x} > 0$) supaya titik tumpu kembali berada di bawah pusat massa.
