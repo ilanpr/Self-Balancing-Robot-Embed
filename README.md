@@ -134,3 +134,7 @@ Dalam implementasinya ke driver L298N dan motor DC nanti, ada tiga penyesuaian p
 ## Dokumentasi Model 3D dan Prototipe
 
 *Gambar desain mekanik 3D, tata letak penyolderan di PCB dot matrix, serta foto prototipe fisik robot akan ditaruh di folder [`Image/`](./Image) dan ditampilkan di bagian ini.*
+
+## Referensi
+
+*Daftar datasheet (ESP32, MPU-6050, L298N) dan referensi materi kendali akan dikumpulkan di folder [`References/`](./References) dan dicantumkan di sini.*
