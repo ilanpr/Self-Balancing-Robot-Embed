@@ -42,3 +42,29 @@ Berikut komponen utama yang dipakai dalam perakitan robot:
 | 8 | **Saklar (Switch On/Off)** | Saklar daya utama untuk memutus dan menyambungkan suplai baterai ke seluruh rangkaian. |
 
 *Catatan: spesifikasi sumber baterai, pembagian pin GPIO ESP32, dan skematik final akan ditambahkan setelah tahap perakitan selesai.*
+
+## Rumus dan Dasar Perhitungan
+
+Supaya robot bisa tetap tegak, sistem perlu tahu berapa sudut kemiringannya saat ini secepat mungkin, lalu menggerakkan roda ke arah kemiringan tersebut untuk menjaga titik berat tetap berada di atas poros roda.
+
+### 1. Estimasi Sudut dari Akselerometer (MPU-6050)
+
+Akselerometer membaca komponen percepatan gravitasi pada tiga sumbu ($a_x, a_y, a_z$). Dari data tersebut, sudut kemiringan statis (*pitch*) $\theta_{\text{acc}}$ dalam satuan derajat dihitung dengan fungsi $\operatorname{atan2}$:
+
+$$\theta_{\text{acc}} = \operatorname{atan2}\left(a_x, \sqrt{a_y^2 + a_z^2}\right) \times \frac{180}{\pi}$$
+
+*(Penentuan sumbu $a_x, a_y, a_z$ nanti disesuaikan dengan orientasi pemasangan modul MPU-6050 di badan robot.)*
+
+Data akselerometer tidak mengalami pergeseran jangka panjang karena selalu mengacu ke arah gravitasi, tetapi hasilnya gampang terganggu oleh getaran motor dan percepatan gerak maju-mundur robot.
+
+### 2. Perubahan Sudut dari Giroskop (MPU-6050)
+
+Giroskop mengukur kecepatan sudut ($\omega = \dot{\theta}$) dalam satuan $^\circ/\text{s}$ setelah data mentah dikurangi *offset* kalibrasi dan dibagi faktor sensitivitas sensor (misalnya $131\ \text{LSB}/(^\circ/\text{s})$ pada rentang $\pm 250^\circ/\text{s}$):
+
+$$\omega = \frac{\text{gyro}_{\text{raw}} - \text{gyro}_{\text{offset}}}{131}$$
+
+Perubahan sudutnya diintegrasikan tiap selang waktu pencuplikan $\Delta t$:
+
+$$\theta_{\text{gyro}}(t) = \theta(t - \Delta t) + \omega \cdot \Delta t$$
+
+Giroskop sangat responsif untuk gerakan mendadak dan kebal terhadap getaran linier, tetapi hasil integrasinya perlahan akan melenceng (*drift*) kalau dipakai sendirian dalam waktu lama.
