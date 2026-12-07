@@ -130,3 +130,7 @@ Dalam implementasinya ke driver L298N dan motor DC nanti, ada tiga penyesuaian p
 ## Implementasi Kode
 
 *Kode program ESP32 akan ditambahkan pada tahap berikutnya di folder [`Code/`](./Code), beserta penjelasan pinout dan cara upload.*
+
+## Dokumentasi Model 3D dan Prototipe
+
+*Gambar desain mekanik 3D, tata letak penyolderan di PCB dot matrix, serta foto prototipe fisik robot akan ditaruh di folder [`Image/`](./Image) dan ditampilkan di bagian ini.*
