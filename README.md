@@ -122,3 +122,7 @@ Dalam implementasinya ke driver L298N dan motor DC nanti, ada tiga penyesuaian p
 1. **Anti-windup:** membatasi nilai akumulasi integral agar tidak menumpuk berlebihan ketika motor sudah mentok atau robot tertahan.
 2. **Kompensasi Deadzone (`PWM_MIN`):** karena adanya gesekan statis gearbox motor DC serta drop tegangan pada transistor L298N, sinyal PWM kecil sering kali belum cukup untuk memutar roda. Nilai $|u(t)|$ yang berada di atas batas toleransi diam akan dinaikkan mulai dari `PWM_MIN` dan dibatasi maksimal sesuai resolusi PWM ESP32 (misalnya `255` pada 8-bit).
 3. **Batas Aman Kemiringan (*Fall Cutoff*):** jika $|\theta(t)|$ sudah melewati sudut jatuh tertentu (misalnya $> 40^\circ$), output motor diputus menjadi $0$ supaya roda tidak berputar terus saat robot tergeletak.
+
+## Algoritma Sistem
+
+*Bagian ini akan diisi diagram alir kerja sistem, urutan inisialisasi I2C dan PWM, kalibrasi awal MPU-6050, serta catatan proses tuning parameter PID. File pendukungnya akan disimpan di folder [`Algorithm/`](./Algorithm).*
