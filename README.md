@@ -46,6 +46,7 @@ Berikut komponen utama yang dipakai dalam perakitan robot:
 | 6 | **PCB Dot Matrix (Perfboard)** | Papan rangkaian tempat menyolder jalur daya dan sinyal antar modul supaya koneksi lebih kuat dan tidak gampang lepas saat robot bergetar. |
 | 7 | **Modul Step-Down (Buck Converter)** | Penurun tegangan dari baterai ke level tegangan yang aman untuk menyuplai ESP32 dan sensor. |
 | 8 | **Saklar (Switch On/Off)** | Saklar daya utama untuk memutus dan menyambungkan suplai baterai ke seluruh rangkaian. |
+| 9 | **Baterai (
 
 *Catatan: spesifikasi sumber baterai, pembagian pin GPIO ESP32, dan skematik final akan ditambahkan setelah tahap perakitan selesai.*
 
@@ -55,7 +56,7 @@ Supaya robot bisa tetap tegak, sistem perlu tahu berapa sudut kemiringannya saat
 
 ### 1. Estimasi Sudut dari Akselerometer (MPU-6050)
 
-Akselerometer membaca komponen percepatan gravitasi pada tiga sumbu ($a_x, a_y, a_z$). Dari data tersebut, sudut kemiringan statis (*pitch*) $\theta_{\text{acc}}$ dalam satuan derajat dihitung dengan fungsi $\operatorname{atan2}$:
+Akselerometer membaca komponen percepatan gravitasi pada tiga sumbu ($a_x, a_y, a_z$). Dari data tersebut, sudut kemiringan statis (*pitch*) $\theta_{\text{acc}}$ dalam satuan derajat dihitung dengan fungsi \mathrm{atan2}:
 
 $$\theta_{\text{acc}} = \operatorname{atan2}\left(a_x, \sqrt{a_y^2 + a_z^2}\right) \times \frac{180}{\pi}$$
 
