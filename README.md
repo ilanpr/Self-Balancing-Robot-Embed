@@ -140,7 +140,7 @@ Dalam implementasinya ke driver L298N dan motor DC nanti, ada tiga penyesuaian p
 
 ## Dokumentasi Model 3D dan Prototipe
 
-#Ini adalah video dokumentasi percobaan component dan wiring awal#
+**Ini adalah video dokumentasi percobaan component dan wiring awal**
 
 https://github.com/user-attachments/assets/0abb29a2-2ebc-4058-bc44-109c1c594b46
 
