@@ -144,7 +144,9 @@ Dalam implementasinya ke driver L298N dan motor DC nanti, ada tiga penyesuaian p
 
 https://github.com/user-attachments/assets/0abb29a2-2ebc-4058-bc44-109c1c594b46
 
+**Ini adalah pembuatan model 3d untuk case robot**
 
+<img width="1466" height="952" alt="image" src="https://github.com/user-attachments/assets/69454307-437e-4269-b5ba-c7c8f020ec80" />
 
 *Gambar desain mekanik 3D, tata letak penyolderan di PCB dot matrix, serta foto prototipe fisik robot akan ditaruh di folder [`Image/`](./Image) dan ditampilkan di bagian ini.*
 
