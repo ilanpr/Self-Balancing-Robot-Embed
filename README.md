@@ -54,17 +54,17 @@ Beberapa kendala fisik membuat masalah ini tidak sederhana. Gearbox motor DC pun
 
 Berikut komponen utama yang dipakai dalam perakitan robot:
 
-| No | Komponen | Fungsi pada Sistem |
-| :-: | :--- | :--- |
-| 1 | **ESP32** | Mikrokontroler utama untuk membaca IMU, menghitung filter sudut serta kontrol PID, dan membangkitkan sinyal PWM ke motor driver. |
-| 2 | **MPU-6050** | Sensor IMU 6-axis (akselerometer 3 sumbu dan giroskop 3 sumbu) melalui bus I2C untuk membaca kemiringan dan kecepatan sudut robot. |
-| 3 | **Driver Motor L298N** | Driver dual H-Bridge untuk mengatur arah putaran dan kecepatan kedua motor DC berdasarkan sinyal arah dan PWM dari ESP32. |
-| 4 | **Motor DC (2 buah)** | Aktuator penggerak kiri dan kanan yang menghasilkan torsi penyeimbang saat robot mulai condong ke depan atau ke belakang. |
-| 5 | **Roda (2 buah)** | Terpasang pada poros masing-masing motor DC sebagai tumpuan gerak maju dan mundur robot. |
-| 6 | **PCB Dot Matrix (Perfboard)** | Papan rangkaian tempat menyolder jalur daya dan sinyal antar modul supaya koneksi lebih kuat dan tidak gampang lepas saat robot bergetar. |
-| 7 | **Modul Step-Down (Buck Converter)** | Penurun tegangan dari baterai ke level tegangan yang aman untuk menyuplai ESP32 dan sensor. |
-| 8 | **Saklar (Switch On/Off)** | Saklar daya utama untuk memutus dan menyambungkan suplai baterai ke seluruh rangkaian. |
-| 9 | **Baterai 18650 Li-Ion 3.7v** | Sebagai daya utama robot |
+| No | Komponen | Fungsi pada Sistem | Harga |
+| :-: | :--- | :--- | :-- |
+| 1 | **ESP32** | Mikrokontroler utama untuk membaca IMU, menghitung filter sudut serta kontrol PID, dan membangkitkan sinyal PWM ke motor driver. | Rp.87.000 |
+| 2 | **MPU-6050** | Sensor IMU 6-axis (akselerometer 3 sumbu dan giroskop 3 sumbu) melalui bus I2C untuk membaca kemiringan dan kecepatan sudut robot. | Rp.31.000 |
+| 3 | **Driver Motor L298N** | Driver dual H-Bridge untuk mengatur arah putaran dan kecepatan kedua motor DC berdasarkan sinyal arah dan PWM dari ESP32. | Rp.26.000 |
+| 4 | **Motor DC (2 buah)** | Aktuator penggerak kiri dan kanan yang menghasilkan torsi penyeimbang saat robot mulai condong ke depan atau ke belakang. | Rp.20.000 |
+| 5 | **Roda (2 buah)** | Terpasang pada poros masing-masing motor DC sebagai tumpuan gerak maju dan mundur robot. | Rp.13.000 |
+| 6 | **PCB Dot Matrix (Perfboard)** | Papan rangkaian tempat menyolder jalur daya dan sinyal antar modul supaya koneksi lebih kuat dan tidak gampang lepas saat robot bergetar. | Rp.13.000 |
+| 7 | **Modul Step-Down (Buck Converter)** | Penurun tegangan dari baterai ke level tegangan yang aman untuk menyuplai ESP32 dan sensor. | Rp.12.500 |
+| 8 | **Saklar (Switch On/Off)** | Saklar daya utama untuk memutus dan menyambungkan suplai baterai ke seluruh rangkaian. | Free |
+| 9 | **Baterai 18650 Li-Ion 3.7v** | Sebagai daya utama robot | Rp.27.000 |
 
 *Catatan: spesifikasi sumber baterai, pembagian pin GPIO ESP32, dan skematik final akan ditambahkan setelah tahap perakitan selesai.*
 
