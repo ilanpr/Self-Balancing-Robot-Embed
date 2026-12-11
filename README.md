@@ -55,11 +55,13 @@ Supaya robot bisa tetap tegak, sistem perlu tahu berapa sudut kemiringannya saat
 
 ### 1. Estimasi Sudut dari Akselerometer (MPU-6050)
 
-Akselerometer membaca komponen percepatan gravitasi pada tiga sumbu ($a_x, a_y, a_z$). Dari data tersebut, sudut kemiringan statis (*pitch*) $\theta_{\text{acc}}$ dalam satuan derajat dihitung dengan fungsi \mathrm{atan2}:
+Akselerometer membaca komponen percepatan gravitasi pada tiga sumbu ($a_x, a_y, a_z$). Dari data tersebut, sudut kemiringan statis (*pitch*) $\theta_{\text{acc}}$ dalam satuan derajat dihitung dengan fungsi $\mathrm{atan2}$:
 
-$$\theta_{\text{acc}} = \operatorname{atan2}\left(a_x, \sqrt{a_y^2 + a_z^2}\right) \times \frac{180}{\pi}$$
+$$
+\theta_{\text{acc}} = \mathrm{atan2}\left(a_x, \sqrt{a_y^2 + a_z^2}\right) \times \frac{180}{\pi}
+$$
 
-*(Penentuan sumbu $a_x, a_y, a_z$ nanti disesuaikan dengan orientasi pemasangan modul MPU-6050 di badan robot.)*
+*(Penentuan sumbu* $a_x, a_y, a_z$ *nanti disesuaikan dengan orientasi pemasangan modul MPU-6050 di badan robot.)*
 
 Data akselerometer tidak mengalami pergeseran jangka panjang karena selalu mengacu ke arah gravitasi, tetapi hasilnya gampang terganggu oleh getaran motor dan percepatan gerak maju-mundur robot.
 
