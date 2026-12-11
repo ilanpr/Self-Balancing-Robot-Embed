@@ -166,11 +166,9 @@ Blok diagram berikut menggambarkan aliran daya (input/output suplai) serta umpan
 
 https://github.com/user-attachments/assets/0abb29a2-2ebc-4058-bc44-109c1c594b46
 
-**Ini adalah pembuatan model 3D untuk rangka/case robot**
+**Ini adalah pembuatan model 3D untuk rangka robot**
 
 <img width="1466" height="952" alt="image" src="https://github.com/user-attachments/assets/69454307-437e-4269-b5ba-c7c8f020ec80" />
-
-**Desain 3D Rangka Robot (3 Lantai):**
 
 ![Desain 3D Rangka Robot Self-Balancing](./Image/desain%203d%20miring.jpeg)
 
