@@ -2,14 +2,12 @@
 
 Proyek akhir (Final Project) **Praktikum Sistem Mikroprosesor dan Sistem Tertanam**, Departemen Teknik Komputer, Institut Teknologi Sepuluh Nopember (ITS).
 
-**Nama:** Ilan Hawwari Prasojo
-**NRP:** 5024241039
-  
-**Nama:** Dhafin Ardra Madany
-**NRP:** 5024241054
-  
-**Nama:** Ihsan Maulana Harjanto
-**NRP:** 5024241090
+Anggota Kelompok:
+| No | Nama | NRP |
+| :-: | :--- | :--- |
+| 1 | Ilan Hawwari Prasojo | 5024241039 |
+| 2 | Dhafin Ardra Madany | 5024241054 |
+| 3 | Ihsan Maulana Harjanto | 5024241090  |
   
 Repository ini dibuat untuk mencatat proses pembuatan robot *self-balancing* beroda dua dari awal sampai bisa berdiri dan menyeimbangkan diri secara stabil. Semua progres mulai dari daftar komponen, rumus perhitungan, penjelasan algoritma, kode ESP32, desain 3D, sampai foto prototipe fisik akan didokumentasikan bertahap dan ditampilkan langsung di halaman ini.
 
@@ -46,7 +44,7 @@ Berikut komponen utama yang dipakai dalam perakitan robot:
 | 6 | **PCB Dot Matrix (Perfboard)** | Papan rangkaian tempat menyolder jalur daya dan sinyal antar modul supaya koneksi lebih kuat dan tidak gampang lepas saat robot bergetar. |
 | 7 | **Modul Step-Down (Buck Converter)** | Penurun tegangan dari baterai ke level tegangan yang aman untuk menyuplai ESP32 dan sensor. |
 | 8 | **Saklar (Switch On/Off)** | Saklar daya utama untuk memutus dan menyambungkan suplai baterai ke seluruh rangkaian. |
-| 9 | **Baterai (
+| 9 | **Baterai 18650 Li-Ion 3.7v** | Sebagai daya utama robot |
 
 *Catatan: spesifikasi sumber baterai, pembagian pin GPIO ESP32, dan skematik final akan ditambahkan setelah tahap perakitan selesai.*
 
