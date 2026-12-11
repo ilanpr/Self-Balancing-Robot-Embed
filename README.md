@@ -187,7 +187,7 @@ Ringkasan koneksi pin utama:
 
 | Modul | Pin | Terhubung ke | Keterangan |
 | :--- | :--- | :--- | :--- |
-| **MPU-6050** | `VCC`, `GND`, `SDA`, `SCL`, `INT` | `ESP32 3V3`, `Star GND`, `GPIO 21`, `GPIO 22`, `GPIO 19` | Bus I2C logika 3,3 V |
+| **MPU-6050** | `VCC`, `GND`, `SDA`, `SCL`, `INT` | `ESP32 3V3`, `Star GND`, `GPIO 18`, `GPIO 22`, `GPIO 19` | Bus I2C logika 3,3 V |
 | **L298N** | `ENA`, `IN1`, `IN2` | `ESP32 GPIO 25`, `GPIO 26`, `GPIO 27` | Motor kiri (+ resistor *pull-down* 10 kΩ pada `ENA`) |
 | **L298N** | `ENB`, `IN3`, `IN4` | `ESP32 GPIO 32`, `GPIO 33`, `GPIO 23` | Motor kanan (+ resistor *pull-down* 10 kΩ pada `ENB`) |
 | **Motor TT (2×)** | Terminal Motor | `L298N OUT1–OUT2` (Kiri), `OUT3–OUT4` (Kanan) | Dipasang kapasitor `100 nF` paralel di pin motor |
