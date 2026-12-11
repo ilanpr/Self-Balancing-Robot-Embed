@@ -30,25 +30,6 @@ Beberapa kendala fisik membuat masalah ini tidak sederhana. Gearbox motor DC pun
 2. Mengimplementasikan estimasi sudut dengan *Complementary Filter* dan kontrol PID agar robot dapat berdiri dan menyeimbangkan diri.
 3. Melakukan *tuning* parameter (Kp, Ki, Kd, filter, dan kompensasi *deadzone*) sampai robot stabil.
 
-### Target Performa
-
-| Parameter | Target |
-| :--- | :--- |
-| Berdiri seimbang di tempat | Minimal 60 detik tanpa jatuh |
-| Jarak tempuh maju | Minimal 3 meter dalam satu lintasan tanpa jatuh |
-| Kecepatan berjalan maju | Sekitar 0,15 sampai 0,25 m/s (diukur dari jarak dibagi waktu tempuh) |
-| Batas aman kemiringan | Motor dimatikan jika kemiringan melebihi 35° (sebagai pengaman) |
-
-*Catatan: angka target di atas adalah acuan awal. Hasil sebenarnya dibandingkan dengan target ini pada bagian Hasil Pengujian.*
-
-## Struktur Repository
-
-| Folder | Isi | Status |
-| :--- | :--- | :--- |
-| [`Algorithm/`](./Algorithm) | Alur kerja sistem, flowchart, dan catatan tuning kontrol | Belum diisi |
-| [`Code/`](./Code) | Source code ESP32 (pembacaan sensor, filter, PID, dan motor) | Belum diisi |
-| [`Image/`](./Image) | Desain 3D rangka, skematik rangkaian, dan blok diagram sistem | Terisi |
-| [`References/`](./References) | Datasheet komponen, jurnal, dan bacaan pendukung | Belum diisi |
 
 ## Alat dan Bahan
 
