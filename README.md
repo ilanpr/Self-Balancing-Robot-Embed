@@ -206,6 +206,12 @@ https://github.com/user-attachments/assets/0abb29a2-2ebc-4058-bc44-109c1c594b46
 
 *Foto hasil cetak 3D, tata letak penyolderan pada PCB dot matrix 7×9 cm, serta foto prototipe fisik robot akan terus ditambahkan di folder [`Image/`](./Image) dan ditampilkan di bagian ini.*
 
+## Analisa Kendala
+Kami asumsikan karena beban robot yang kurang terdistribusi dengan baik, robot menjadi terlalu berat untuk dapat dengan mudah distabilkan oleh roda, juga dengan menggunakan dua servo dengan tingkat kapasitas pwm yang berbeda membuat tuning menjadi cukup sulit karena harus benar benar menentukan titik dimana kedua roda bisa berjalan dan tiddak mendahului satu sama lain. 
+
+
+
+
 ## Referensi
 
 *Daftar datasheet (ESP32, MPU-6050, L298N) dan referensi materi kendali akan dikumpulkan di folder [`References/`](./References) dan dicantumkan di sini.*
