@@ -13,6 +13,7 @@ Repository ini dibuat untuk mencatat proses pembuatan robot *self-balancing* ber
 
 ## Daftar Isi
 
+- [Latar Belakang dan Tujuan](#latar-belakang-dan-tujuan)
 - [Struktur Repository](#struktur-repository)
 - [Alat dan Bahan](#alat-dan-bahan)
 - [Rumus dan Dasar Perhitungan](#rumus-dan-dasar-perhitungan)
@@ -21,6 +22,35 @@ Repository ini dibuat untuk mencatat proses pembuatan robot *self-balancing* ber
 - [Skematik Rangkaian dan Blok Diagram](#skematik-rangkaian-dan-blok-diagram)
 - [Dokumentasi Model 3D dan Prototipe](#dokumentasi-model-3d-dan-prototipe)
 - [Referensi](#referensi)
+
+## Latar Belakang dan Tujuan
+
+### Latar Belakang
+
+Robot beroda dua tidak stabil secara alami. Titik beratnya berada di atas poros roda, sehingga robot berperilaku seperti **pendulum terbalik** (*inverted pendulum*). Ketika badan robot miring sedikit saja dari posisi tegak, gravitasi menarik robot jatuh ke arah kemiringan itu, dan jatuhnya makin cepat seiring bertambahnya sudut. Sistem ini termasuk sistem *open-loop unstable*: tanpa kendali aktif, robot pasti jatuh.
+
+Agar tetap tegak, roda harus digerakkan ke arah miring supaya titik tumpu kembali berada di bawah pusat massa. Koreksi ini harus cepat dan terus-menerus, jadi dibutuhkan sistem kendali umpan balik tertutup (*closed-loop*): sensor membaca sudut kemiringan, mikrokontroler menghitung koreksi, lalu motor menggerakkan roda.
+
+Pada proyek ini, sudut kemiringan dibaca oleh **MPU-6050** (akselerometer dan giroskop) dan digabung dengan *Complementary Filter* untuk meredam *noise* dan *drift*. **ESP32** menjalankan kontrol **PID** pada loop yang cepat dan menghasilkan sinyal PWM untuk **driver L298N** yang menggerakkan dua motor DC.
+
+Beberapa kendala fisik membuat masalah ini tidak sederhana. Gearbox motor DC punya *deadzone* dan *backlash*, driver L298N menimbulkan *drop* tegangan, dan posisi titik berat serta getaran rangka memengaruhi pembacaan sensor. Karena itu proses *tuning* dan penyesuaian mekanik menjadi bagian utama pengerjaan proyek ini.
+
+### Tujuan
+
+1. Merancang dan merakit robot *self-balancing* beroda dua dengan ESP32, MPU-6050, driver L298N, dan dua motor DC.
+2. Mengimplementasikan estimasi sudut dengan *Complementary Filter* dan kontrol PID agar robot dapat berdiri dan menyeimbangkan diri.
+3. Melakukan *tuning* parameter (Kp, Ki, Kd, filter, dan kompensasi *deadzone*) sampai robot stabil.
+
+### Target Performa
+
+| Parameter | Target |
+| :--- | :--- |
+| Berdiri seimbang di tempat | Minimal 60 detik tanpa jatuh |
+| Jarak tempuh maju | Minimal 3 meter dalam satu lintasan tanpa jatuh |
+| Kecepatan berjalan maju | Sekitar 0,15 sampai 0,25 m/s (diukur dari jarak dibagi waktu tempuh) |
+| Batas aman kemiringan | Motor dimatikan jika kemiringan melebihi 35° (sebagai pengaman) |
+
+*Catatan: angka target di atas adalah acuan awal. Hasil sebenarnya dibandingkan dengan target ini pada bagian Hasil Pengujian.*
 
 ## Struktur Repository
 
@@ -35,17 +65,17 @@ Repository ini dibuat untuk mencatat proses pembuatan robot *self-balancing* ber
 
 Berikut komponen utama yang dipakai dalam perakitan robot:
 
-| No | Komponen | Fungsi pada Sistem | Harga |
-| :-: | :--- | :--- | :-- |
-| 1 | **ESP32** | Mikrokontroler utama untuk membaca IMU, menghitung filter sudut serta kontrol PID, dan membangkitkan sinyal PWM ke motor driver. | Rp.87.000 |
-| 2 | **MPU-6050** | Sensor IMU 6-axis (akselerometer 3 sumbu dan giroskop 3 sumbu) melalui bus I2C untuk membaca kemiringan dan kecepatan sudut robot. | Rp.31.000 |
-| 3 | **Driver Motor L298N** | Driver dual H-Bridge untuk mengatur arah putaran dan kecepatan kedua motor DC berdasarkan sinyal arah dan PWM dari ESP32. | Rp.26.000 |
-| 4 | **Motor DC (2 buah)** | Aktuator penggerak kiri dan kanan yang menghasilkan torsi penyeimbang saat robot mulai condong ke depan atau ke belakang. | Rp.20.000 |
-| 5 | **Roda (2 buah)** | Terpasang pada poros masing-masing motor DC sebagai tumpuan gerak maju dan mundur robot. | Rp.13.000 |
-| 6 | **PCB Dot Matrix (Perfboard)** | Papan rangkaian tempat menyolder jalur daya dan sinyal antar modul supaya koneksi lebih kuat dan tidak gampang lepas saat robot bergetar. | Rp.13.000 |
-| 7 | **Modul Step-Down (Buck Converter)** | Penurun tegangan dari baterai ke level tegangan yang aman untuk menyuplai ESP32 dan sensor. | Rp.12.500 |
-| 8 | **Saklar (Switch On/Off)** | Saklar daya utama untuk memutus dan menyambungkan suplai baterai ke seluruh rangkaian. | Free |
-| 9 | **Baterai 18650 Li-Ion 3.7v** | Sebagai daya utama robot | Rp.27.000 |
+| No | Komponen | Fungsi pada Sistem |
+| :-: | :--- | :--- |
+| 1 | **ESP32** | Mikrokontroler utama untuk membaca IMU, menghitung filter sudut serta kontrol PID, dan membangkitkan sinyal PWM ke motor driver. |
+| 2 | **MPU-6050** | Sensor IMU 6-axis (akselerometer 3 sumbu dan giroskop 3 sumbu) melalui bus I2C untuk membaca kemiringan dan kecepatan sudut robot. |
+| 3 | **Driver Motor L298N** | Driver dual H-Bridge untuk mengatur arah putaran dan kecepatan kedua motor DC berdasarkan sinyal arah dan PWM dari ESP32. |
+| 4 | **Motor DC (2 buah)** | Aktuator penggerak kiri dan kanan yang menghasilkan torsi penyeimbang saat robot mulai condong ke depan atau ke belakang. |
+| 5 | **Roda (2 buah)** | Terpasang pada poros masing-masing motor DC sebagai tumpuan gerak maju dan mundur robot. |
+| 6 | **PCB Dot Matrix (Perfboard)** | Papan rangkaian tempat menyolder jalur daya dan sinyal antar modul supaya koneksi lebih kuat dan tidak gampang lepas saat robot bergetar. |
+| 7 | **Modul Step-Down (Buck Converter)** | Penurun tegangan dari baterai ke level tegangan yang aman untuk menyuplai ESP32 dan sensor. |
+| 8 | **Saklar (Switch On/Off)** | Saklar daya utama untuk memutus dan menyambungkan suplai baterai ke seluruh rangkaian. |
+| 9 | **Baterai 18650 Li-Ion 3.7v** | Sebagai daya utama robot |
 
 *Catatan: spesifikasi sumber baterai, pembagian pin GPIO ESP32, dan skematik final akan ditambahkan setelah tahap perakitan selesai.*
 
@@ -55,13 +85,11 @@ Supaya robot bisa tetap tegak, sistem perlu tahu berapa sudut kemiringannya saat
 
 ### 1. Estimasi Sudut dari Akselerometer (MPU-6050)
 
-Akselerometer membaca komponen percepatan gravitasi pada tiga sumbu ($a_x, a_y, a_z$). Dari data tersebut, sudut kemiringan statis (*pitch*) $\theta_{\text{acc}}$ dalam satuan derajat dihitung dengan fungsi $\mathrm{atan2}$:
+Akselerometer membaca komponen percepatan gravitasi pada tiga sumbu ($a_x, a_y, a_z$). Dari data tersebut, sudut kemiringan statis (*pitch*) $\theta_{\text{acc}}$ dalam satuan derajat dihitung dengan fungsi \mathrm{atan2}:
 
-$$
-\theta_{\text{acc}} = \mathrm{atan2}\left(a_x, \sqrt{a_y^2 + a_z^2}\right) \times \frac{180}{\pi}
-$$
+$$\theta_{\text{acc}} = \operatorname{atan2}\left(a_x, \sqrt{a_y^2 + a_z^2}\right) \times \frac{180}{\pi}$$
 
-*(Penentuan sumbu* $a_x, a_y, a_z$ *nanti disesuaikan dengan orientasi pemasangan modul MPU-6050 di badan robot.)*
+*(Penentuan sumbu $a_x, a_y, a_z$ nanti disesuaikan dengan orientasi pemasangan modul MPU-6050 di badan robot.)*
 
 Data akselerometer tidak mengalami pergeseran jangka panjang karena selalu mengacu ke arah gravitasi, tetapi hasilnya gampang terganggu oleh getaran motor dan percepatan gerak maju-mundur robot.
 
@@ -168,9 +196,11 @@ Blok diagram berikut menggambarkan aliran daya (input/output suplai) serta umpan
 
 https://github.com/user-attachments/assets/0abb29a2-2ebc-4058-bc44-109c1c594b46
 
-**Ini adalah pembuatan model 3D untuk rangka robot**
+**Ini adalah pembuatan model 3D untuk rangka/case robot**
 
 <img width="1466" height="952" alt="image" src="https://github.com/user-attachments/assets/69454307-437e-4269-b5ba-c7c8f020ec80" />
+
+**Desain 3D Rangka Robot (3 Lantai):**
 
 ![Desain 3D Rangka Robot Self-Balancing](./Image/desain%203d%20miring.jpeg)
 
