@@ -18,6 +18,7 @@ Repository ini dibuat untuk mencatat proses pembuatan robot *self-balancing* ber
 - [Rumus dan Dasar Perhitungan](#rumus-dan-dasar-perhitungan)
 - [Algoritma Sistem](#algoritma-sistem)
 - [Implementasi Kode](#implementasi-kode)
+- [Skematik Rangkaian dan Blok Diagram](#skematik-rangkaian-dan-blok-diagram)
 - [Dokumentasi Model 3D dan Prototipe](#dokumentasi-model-3d-dan-prototipe)
 - [Referensi](#referensi)
 
@@ -27,7 +28,7 @@ Repository ini dibuat untuk mencatat proses pembuatan robot *self-balancing* ber
 | :--- | :--- | :--- |
 | [`Algorithm/`](./Algorithm) | Alur kerja sistem, flowchart, dan catatan tuning kontrol | Belum diisi |
 | [`Code/`](./Code) | Source code ESP32 (pembacaan sensor, filter, PID, dan motor) | Belum diisi |
-| [`Image/`](./Image) | Render model 3D, layout rangkaian, dan foto prototipe asli | Belum diisi |
+| [`Image/`](./Image) | Desain 3D rangka, skematik rangkaian, dan blok diagram sistem | Terisi |
 | [`References/`](./References) | Datasheet komponen, jurnal, dan bacaan pendukung | Belum diisi |
 
 ## Alat dan Bahan
@@ -136,17 +137,44 @@ Dalam implementasinya ke driver L298N dan motor DC nanti, ada tiga penyesuaian p
 
 *Kode program ESP32 akan ditambahkan pada tahap berikutnya di folder [`Code/`](./Code), beserta penjelasan pinout dan cara upload.*
 
+## Skematik Rangkaian dan Blok Diagram
+
+### 1. Skematik Rangkaian (*Full Wiring Schematic*)
+
+Rangkaian menggunakan sumber **2S 18650 (7,4–8,4 V)** yang diproteksi sekring **F1 (3A/5A)** menuju bus daya **L298N (`+12V`)** (dengan kapasitor filter **470 µF**) dan **Buck Converter LM2596** yang diturunkan ke **5,00 V** untuk menyuplai **ESP32 (`5V/VIN`)** serta logika **L298N (`+5V IN`)**. Seluruh jalur negatif dihubungkan pada satu titik **Star Ground** agar arus balik motor tidak mengganggu pembacaan sensor.
+
+![Skematik Rangkaian Robot Self-Balancing](./Image/skemaembed.png)
+
+Ringkasan koneksi pin utama:
+
+| Modul | Pin | Terhubung ke | Keterangan |
+| :--- | :--- | :--- | :--- |
+| **MPU-6050** | `VCC`, `GND`, `SDA`, `SCL`, `INT` | `ESP32 3V3`, `Star GND`, `GPIO 21`, `GPIO 22`, `GPIO 19` | Bus I2C logika 3,3 V |
+| **L298N** | `ENA`, `IN1`, `IN2` | `ESP32 GPIO 25`, `GPIO 26`, `GPIO 27` | Motor kiri (+ resistor *pull-down* 10 kΩ pada `ENA`) |
+| **L298N** | `ENB`, `IN3`, `IN4` | `ESP32 GPIO 32`, `GPIO 33`, `GPIO 23` | Motor kanan (+ resistor *pull-down* 10 kΩ pada `ENB`) |
+| **Motor TT (2×)** | Terminal Motor | `L298N OUT1–OUT2` (Kiri), `OUT3–OUT4` (Kanan) | Dipasang kapasitor `100 nF` paralel di pin motor |
+
+### 2. Blok Diagram Sistem
+
+Blok diagram berikut menggambarkan aliran daya (input/output suplai) serta umpan balik kendali tertutup antara sensor **MPU-6050**, **ESP32 DevKitC**, **L298N**, dan kedua **Motor TT**:
+
+![Blok Diagram Sistem Robot Self-Balancing](./Image/blok_diagram_bw_embed.png)
+
 ## Dokumentasi Model 3D dan Prototipe
 
 **Ini adalah video dokumentasi percobaan component dan wiring awal**
 
 https://github.com/user-attachments/assets/0abb29a2-2ebc-4058-bc44-109c1c594b46
 
-**Ini adalah pembuatan model 3d untuk case robot**
+**Ini adalah pembuatan model 3D untuk rangka/case robot**
 
 <img width="1466" height="952" alt="image" src="https://github.com/user-attachments/assets/69454307-437e-4269-b5ba-c7c8f020ec80" />
 
-*Gambar desain mekanik 3D, tata letak penyolderan di PCB dot matrix, serta foto prototipe fisik robot akan ditaruh di folder [`Image/`](./Image) dan ditampilkan di bagian ini.*
+**Desain 3D Rangka Robot (3 Lantai):**
+
+![Desain 3D Rangka Robot Self-Balancing](./Image/desain%203d%20miring.jpeg)
+
+*Foto hasil cetak 3D, tata letak penyolderan pada PCB dot matrix 7×9 cm, serta foto prototipe fisik robot akan terus ditambahkan di folder [`Image/`](./Image) dan ditampilkan di bagian ini.*
 
 ## Referensi
 
