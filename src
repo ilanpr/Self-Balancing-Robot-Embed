@@ -1,0 +1,356 @@
+#include <Arduino.h>
+#include <Wire.h>
+#include <WiFi.h>
+#include <WebServer.h>
+#include <Preferences.h>
+#include <math.h>
+#include "web_ui.h"
+
+constexpr uint8_t PIN_SDA = 18, PIN_SCL = 22;
+constexpr uint8_t PIN_ENA = 25, PIN_IN1 = 26, PIN_IN2 = 27;
+constexpr uint8_t PIN_ENB = 32, PIN_IN3 = 33, PIN_IN4 = 23;
+constexpr uint8_t AXLE_AXIS = 1;
+constexpr int8_t  PITCH_SIGN = 1;
+constexpr float   FALL_DEG = 35.0f;
+
+constexpr float    VLEAK_S    = 10.0f;    
+constexpr float    VLEAN_MAX  = 6.0f;     
+constexpr float    LEAN_LIMIT = 4.0f;     
+constexpr float    OUT_SLEW   = 8000.0f;  
+constexpr uint8_t  MAX_FAIL   = 8;        
+
+enum { KP, KI, KD, TGT, MINL, MAXL, MINR, MAXR, MOVE, TURN, ALPHA, LOOPMS, RAMP, TMO, SOFT, DFILT, YAW, FREQ, AUTOT, NP };
+const float LO[NP]  = {0, 0, 0, -25, 0, 20, 0, 20, 0, 0, 0.85f, 2, 2, 150, 0, 0, 0, 500, 0};
+const float HI[NP]  = {500, 500, 100, 25, 220, 255, 220, 255, 15, 255, 0.999f, 25, 60, 1500, 2, 20, 5, 20000, 5};
+const float DEF[NP] = {166.5f, 0.5f, 1.83f, -0.8f, 51, 215, 54, 218, 3, 40, 0.998f, 2, 25, 550, 0.15f, 6, 0.8f, 20000, 2.5f};
+struct Profile { char name[16]; float v[NP]; float score; };
+constexpr int SLOTS = 10;
+
+float P[NP];
+int8_t hw[4] = {-1, -1, 1, 1};
+int actSlot = -1;
+
+Preferences prefs;
+WebServer server(80);
+portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
+
+volatile bool armed = true, fallen = false, reqRecal = false, biasDirty = false;
+volatile float driveX = 0, driveY = 0, yawBias = 0, yawRate = 0;
+volatile int testDuty = 0;
+volatile uint32_t driveMs = 0;
+volatile uint32_t i2cFail = 0;
+volatile float pitchDeg = 0, gyroBias = 0;
+volatile float dbgTrim = 0;
+constexpr int TN = 128;
+float tel[TN][8];
+volatile uint32_t telSeq = 0;
+
+void pwmInit() { ledcAttach(PIN_ENA, 20000, 8); ledcAttach(PIN_ENB, 20000, 8); }
+float driveMotor(uint8_t en, uint8_t a, uint8_t b, float cmd, int8_t sign, float minP, float maxP, float soft) {
+  float r = fabsf(cmd);
+  if (r < 0.5f) { digitalWrite(a, LOW); digitalWrite(b, LOW); ledcWrite(en, 0); return 0; }
+  bool fwd = cmd * sign > 0;
+  digitalWrite(a, fwd); digitalWrite(b, !fwd);
+  float lo = min(minP, maxP);
+  float duty = lo + (min(r, 255.0f) / 255.0f) * (maxP - lo);
+  if (r < soft) duty *= r / soft;
+  ledcWrite(en, (uint8_t)duty);
+  return cmd > 0 ? duty : -duty;
+}
+void stopMotors() {
+  driveMotor(PIN_ENA, PIN_IN1, PIN_IN2, 0, 1, 0, 0, 0);
+  driveMotor(PIN_ENB, PIN_IN3, PIN_IN4, 0, 1, 0, 0, 0);
+}
+
+uint8_t mpuAddr = 0x68;
+bool mpuWrite(uint8_t reg, uint8_t val) {
+  Wire.beginTransmission(mpuAddr);
+  Wire.write(reg); Wire.write(val);
+  return Wire.endTransmission() == 0;
+}
+bool readTilt(float &acc, float &rate) {
+  Wire.beginTransmission(mpuAddr);
+  Wire.write(0x3B);
+  if (Wire.endTransmission(false) != 0) return false;
+  if (Wire.requestFrom(mpuAddr, (uint8_t)14) != 14) return false;
+  int16_t r[7];
+  for (int i = 0; i < 7; i++) {
+    uint8_t h = Wire.read(), l = Wire.read();
+    r[i] = (int16_t)((h << 8) | l);
+  }
+  if (AXLE_AXIS == 1) { acc = atan2f(r[1], r[2]) * RAD_TO_DEG;  rate = r[4] / 131.0f; }
+  else                { acc = atan2f(-r[0], r[2]) * RAD_TO_DEG; rate = r[5] / 131.0f; }
+  yawRate = r[6] / 131.0f;
+  acc *= PITCH_SIGN; rate *= PITCH_SIGN;
+  return true;
+}
+
+bool calibrateGyro() {
+  stopMotors();
+  float ysum = 0, sum = 0, mn = 1000, mx = -1000, acc, rate;
+  int n = 0;
+  for (int i = 0; i < 400; i++) {
+    if (readTilt(acc, rate)) { sum += rate; ysum += yawRate; mn = min(mn, rate); mx = max(mx, rate); n++; }
+    delay(2);
+  }
+  if (n < 200 || mx - mn > 4.0f) return false;
+  gyroBias = sum / n;
+  yawBias = ysum / n;
+  biasDirty = true;
+  return true;
+}
+void controlTask(void *) {
+  float integral = 0, lean = 0, heading = 0, dRate = 0, freq = 20000;
+  float vEst = 0, outS = 0, lastTgt = 0, acc, rate;
+  uint32_t lastUs = micros(), lastTel = 0;
+  uint8_t fails = 0;
+  TickType_t wake = xTaskGetTickCount();
+  for (;;) {
+    float c[NP];
+    portENTER_CRITICAL(&mux); memcpy(c, P, sizeof(c)); portEXIT_CRITICAL(&mux);
+    vTaskDelayUntil(&wake, pdMS_TO_TICKS((int)c[LOOPMS]));
+    if (c[FREQ] != freq) {
+      freq = c[FREQ];
+      ledcChangeFrequency(PIN_ENA, (uint32_t)freq, 8);
+      ledcChangeFrequency(PIN_ENB, (uint32_t)freq, 8);
+    }
+    if (reqRecal || testDuty) {
+      if (reqRecal) { calibrateGyro(); reqRecal = false; }
+      if (testDuty) { 
+        driveMotor(PIN_ENA, PIN_IN1, PIN_IN2, 255, hw[0], testDuty, testDuty, 0);
+        driveMotor(PIN_ENB, PIN_IN3, PIN_IN4, 255, hw[1], testDuty, testDuty, 0);
+        delay(1500); stopMotors(); testDuty = 0;
+      }
+      integral = heading = vEst = outS = 0; wake = xTaskGetTickCount(); lastUs = micros();
+      continue;
+    }
+    uint32_t now = micros();
+    float dt = constrain((now - lastUs) * 1e-6f, 0.001f, 0.03f);
+    lastUs = now;
+    if (!readTilt(acc, rate)) {
+      i2cFail++;
+      if (fails < 255) fails++;
+      if (fails > MAX_FAIL) { stopMotors(); outS = 0; }
+      continue;
+    }
+    fails = 0;
+
+    rate -= gyroBias;
+    float gz = yawRate - yawBias;
+    pitchDeg = c[ALPHA] * (pitchDeg + rate * dt) + (1 - c[ALPHA]) * acc;
+    dRate += (rate - dRate) * dt / (c[DFILT] * 0.001f + dt);
+    const float kv = c[AUTOT];
+    const float vMax = (kv > 0.05f) ? 255.0f * VLEAN_MAX / kv : 0.0f;
+    if (c[TGT] != lastTgt) { vEst = 0; lastTgt = c[TGT]; }
+    float trim = (kv > 0.05f) ? constrain(-kv * vEst / 255.0f, -VLEAN_MAX, VLEAN_MAX) : 0.0f;
+    dbgTrim = trim;
+
+    bool fresh = millis() - driveMs < c[TMO];
+    float x = fresh ? driveX : 0, y = fresh ? driveY : 0;
+    float leanCmd = constrain(y * hw[2] * c[MOVE], -LEAN_LIMIT, LEAN_LIMIT);
+    lean += constrain(leanCmd - lean, -c[RAMP] * dt, c[RAMP] * dt);
+    float sp = c[TGT] + trim + lean;
+
+    fallen = fabsf(pitchDeg - c[TGT]) > FALL_DEG;
+    float p = 0, i = 0, d = 0, dl = 0, dr = 0;
+    if (!armed || fallen) { stopMotors(); integral = lean = heading = vEst = outS = 0; }
+    else {
+      float err = pitchDeg - sp;
+      integral = constrain(integral + err * dt, -80.0f, 80.0f);
+      p = c[KP] * err; i = c[KI] * integral; d = c[KD] * dRate;
+      float out = constrain(p + i + d, -255.0f, 255.0f);
+      float step = OUT_SLEW * dt;
+      outS += constrain(out - outS, -step, step);
+      vEst += (outS - vEst / VLEAK_S) * dt;
+      vEst = constrain(vEst, -vMax, vMax);
+
+      float turn;
+      if (fabsf(x) > 0.1f) { turn = x * c[TURN]; heading = 0; }
+      else {  
+        heading = constrain(heading + gz * dt, -30.0f, 30.0f);
+        turn = constrain(c[YAW] * (gz + 2 * heading), -60.0f, 60.0f);
+      }
+      turn *= hw[3];
+      float soft = c[SOFT] * c[KP];
+      dl = driveMotor(PIN_ENA, PIN_IN1, PIN_IN2, outS + turn, hw[0], c[MINL], c[MAXL], soft);
+      dr = driveMotor(PIN_ENB, PIN_IN3, PIN_IN4, outS - turn, hw[1], c[MINR], c[MAXR], soft);
+    }
+    if (millis() - lastTel >= 20) {
+      lastTel = millis();
+      float s[8] = {pitchDeg, sp, p, i, d, dl, dr, rate};
+      portENTER_CRITICAL(&mux);
+      memcpy(tel[telSeq % TN], s, sizeof(s)); telSeq++;
+      portEXIT_CRITICAL(&mux);
+    }
+  }
+}
+
+
+String slotKey(int i) { return "s" + String(i); }
+bool readSlot(int i, Profile &p) {
+  if (i < 0 || i >= SLOTS || !prefs.isKey(slotKey(i).c_str())) return false;
+  size_t n = prefs.getBytes(slotKey(i).c_str(), &p, sizeof(p));
+  if (n == sizeof(p) - sizeof(float)) { p.score = p.v[AUTOT]; p.v[AUTOT] = DEF[AUTOT]; return true; }  // simpanan lama
+  return n == sizeof(p);
+}
+void setParam(int k, float v) {
+  if (k < 0 || k >= NP || !isfinite(v)) return;
+  portENTER_CRITICAL(&mux); P[k] = constrain(v, LO[k], HI[k]); portEXIT_CRITICAL(&mux);
+}
+bool loadSlot(int i) {
+  Profile p;
+  if (!readSlot(i, p)) return false;
+  for (int k = 0; k < NP; k++) setParam(k, p.v[k]);
+  actSlot = i; prefs.putInt("act", i);
+  return true;
+}
+
+String arr(const float *v) {
+  String s = "[";
+  for (int k = 0; k < NP; k++) { if (k) s += ','; s += String(v[k], 3); }
+  return s + "]";
+}
+void sendState() {
+  String j = "{\"v\":" + arr(P) + ",\"act\":" + actSlot + ",\"hw\":[";
+  for (int k = 0; k < 4; k++) { if (k) j += ','; j += String(hw[k]); }
+  j += "],\"slots\":[";
+  for (int i = 0; i < SLOTS; i++) {
+    Profile p;
+    if (i) j += ',';
+    if (readSlot(i, p)) j += "{\"n\":\"" + String(p.name) + "\",\"v\":" + arr(p.v) + ",\"s\":" + String(p.score, 2) + "}";
+    else j += "null";
+  }
+  server.send(200, "application/json", j + "]}");
+}
+void handleData() {
+  uint32_t end = telSeq, from = strtoul(server.arg("since").c_str(), nullptr, 10);
+  if (from > end || end - from > TN - 8) from = end > 50 ? end - 50 : 0;
+  String j;
+  j.reserve(7000);
+  j = "{\"seq\":" + String(end) + ",\"armed\":" + int(armed) + ",\"fallen\":" + int(fallen) + ",\"s\":[";
+  for (uint32_t q = from; q < end; q++) {
+    float s[8];
+    portENTER_CRITICAL(&mux); memcpy(s, tel[q % TN], sizeof(s)); portEXIT_CRITICAL(&mux);
+    if (q > from) j += ',';
+    j += '[';
+    for (int k = 0; k < 8; k++) { if (k) j += ','; j += String(s[k], 1 + (k < 2)); }
+    j += ']';
+  }
+  server.send(200, "application/json", j + "]}");
+}
+void handleSave() {
+  int slot = server.arg("slot").toInt();
+  Profile p = {};
+  if (slot < 0)
+    for (int i = 0; i < SLOTS; i++) if (!prefs.isKey(slotKey(i).c_str())) { slot = i; break; }
+  if (slot < 0 || slot >= SLOTS) { server.send(409, "text/plain", "Slot penuh"); return; }
+  String name = server.arg("name");
+  int n = 0;
+  for (unsigned i = 0; i < name.length() && n < 15; i++)
+    if (isalnum((unsigned char)name[i]) || strchr(" -_.", name[i])) p.name[n++] = name[i];
+  if (!n) snprintf(p.name, sizeof(p.name), "Setelan %d", slot + 1);
+  memcpy(p.v, P, sizeof(P));
+  p.score = server.arg("score").toFloat();
+  prefs.putBytes(slotKey(slot).c_str(), &p, sizeof(p));
+  actSlot = slot; prefs.putInt("act", slot);
+  sendState();
+}
+void setupWeb() {
+  WiFi.mode(WIFI_AP);
+  WiFi.softAP("kelompok9bsr", "balance123");
+  server.on("/", [] { server.send_P(200, "text/html", PAGE); });
+  server.on("/api/state", sendState);
+  server.on("/api/data", handleData);
+  server.on("/api/save", handleSave);
+  server.on("/api/set", [] { setParam(server.arg("k").toInt(), server.arg("v").toFloat()); sendState(); });
+  server.on("/api/load", [] { loadSlot(server.arg("slot").toInt()); sendState(); });
+  server.on("/api/del", [] {
+    int i = server.arg("slot").toInt();
+    if (i >= 0 && i < SLOTS) prefs.remove(slotKey(i).c_str());
+    if (i == actSlot) { actSlot = -1; prefs.putInt("act", -1); }
+    sendState();
+  });
+  server.on("/api/hw", [] {
+    int k = server.arg("k").toInt();
+    if (k >= 0 && k < 4) { hw[k] = -hw[k]; prefs.putBytes("hw", hw, sizeof(hw)); }
+    sendState();
+  });
+  server.on("/api/drive", [] {
+    driveX = constrain(server.arg("x").toFloat(), -1.0f, 1.0f);
+    driveY = constrain(server.arg("y").toFloat(), -1.0f, 1.0f);
+    driveMs = millis();
+    server.send(204);
+  });
+  server.on("/api/cmd", [] {
+    String c = server.arg("c");
+    if (c == "arm") armed = true;
+    else if (c == "stop") armed = false;
+    else if (c == "recal") reqRecal = true;
+    else if (c == "test") testDuty = constrain((int)server.arg("pwm").toInt(), 0, 255);
+    else if (c == "default") { for (int k = 0; k < NP; k++) setParam(k, DEF[k]); actSlot = -1; prefs.putInt("act", -1); }
+    else if (c == "zero") setParam(TGT, pitchDeg);
+    sendState();
+  });
+  server.begin();
+}
+
+void handleSerial() {
+  if (!Serial.available()) return;
+  String s = Serial.readStringUntil('\n');
+  s.trim();
+  if (!s.length()) return;
+  char key = tolower(s[0]);
+  float val = s.substring(1).toFloat();
+  const char *keys = "pido";
+  const char *f = strchr(keys, key);
+  if (key == 's') armed = !armed;
+  else if (key == 't') testDuty = 120;
+  else if (key == 'r') reqRecal = true;
+  else if (f && s.length() > 1) setParam(f - keys, val);
+  Serial.printf("armed=%d Kp=%.2f Ki=%.2f Kd=%.2f target=%.2f bias=%.3f trim=%.2f i2cFail=%lu\n",
+                armed, P[KP], P[KI], P[KD], P[TGT], gyroBias, dbgTrim, (unsigned long)i2cFail);
+}
+
+void setup() {
+  Serial.begin(115200);
+  Serial.setTimeout(20);
+  pinMode(PIN_IN1, OUTPUT); pinMode(PIN_IN2, OUTPUT);
+  pinMode(PIN_IN3, OUTPUT); pinMode(PIN_IN4, OUTPUT);
+  pwmInit();
+  stopMotors();
+
+  memcpy(P, DEF, sizeof(P));
+  prefs.begin("bal", true);   // ambil arah motor dari versi lama kalau ada
+  if (prefs.getBytesLength("hw") == sizeof(hw)) prefs.getBytes("hw", hw, sizeof(hw));
+  prefs.end();
+  prefs.begin("bal2", false);
+  if (prefs.getBytesLength("hw") == sizeof(hw)) prefs.getBytes("hw", hw, sizeof(hw));
+  loadSlot(prefs.getInt("act", -1));   // setelan terakhir langsung dipakai
+  gyroBias = prefs.getFloat("bias", 0);
+  yawBias = prefs.getFloat("ybias", 0);
+
+  Wire.begin(PIN_SDA, PIN_SCL, 400000);
+  Wire.setTimeOut(20);
+  delay(150);
+  Wire.beginTransmission(0x68);
+  if (Wire.endTransmission() != 0) mpuAddr = 0x69;
+  while (!(mpuWrite(0x6B, 0) && mpuWrite(0x1A, 3) && mpuWrite(0x1B, 0) && mpuWrite(0x1C, 0))) {
+    Serial.println("ERROR: MPU tidak terbaca. Cek SDA=18, SCL=22, 3V3, GND");
+    delay(500);
+  }
+  delay(300);
+  if (!calibrateGyro()) Serial.println("Robot bergerak saat kalibrasi, pakai bias tersimpan");
+  float acc, rate;
+  if (readTilt(acc, rate)) pitchDeg = acc;
+
+  xTaskCreatePinnedToCore(controlTask, "ctrl", 4096, nullptr, 5, nullptr, 1);
+  setupWeb();
+  Serial.println("Balancing aktif. Web: http://192.168.4.1");
+}
+
+void loop() {
+  server.handleClient();
+  handleSerial();
+  if (biasDirty) { biasDirty = false; prefs.putFloat("bias", gyroBias); prefs.putFloat("ybias", yawBias); }
+  delay(2);
+}
