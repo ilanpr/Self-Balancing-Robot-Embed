@@ -200,10 +200,6 @@ Blok diagram berikut menggambarkan aliran daya (input/output suplai) serta umpan
 
 ## Dokumentasi Model 3D dan Prototipe
 
-**Ini adalah video dokumentasi percobaan component dan wiring awal**
-
-https://github.com/user-attachments/assets/0abb29a2-2ebc-4058-bc44-109c1c594b46
-
 **Ini adalah pembuatan model 3D untuk rangka/case robot**
 
 <img width="1466" height="952" alt="image" src="https://github.com/user-attachments/assets/69454307-437e-4269-b5ba-c7c8f020ec80" />
