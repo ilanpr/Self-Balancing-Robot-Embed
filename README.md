@@ -11,17 +11,6 @@ Anggota Kelompok:
   
 Repository ini dibuat untuk mencatat proses pembuatan robot *self-balancing* beroda dua dari awal sampai bisa berdiri dan menyeimbangkan diri secara stabil. Semua progres mulai dari daftar komponen, rumus perhitungan, penjelasan algoritma, kode ESP32, desain 3D, sampai foto prototipe fisik akan didokumentasikan bertahap dan ditampilkan langsung di halaman ini.
 
-## Daftar Isi
-
-- [Latar Belakang dan Tujuan](#latar-belakang-dan-tujuan)
-- [Struktur Repository](#struktur-repository)
-- [Alat dan Bahan](#alat-dan-bahan)
-- [Rumus dan Dasar Perhitungan](#rumus-dan-dasar-perhitungan)
-- [Algoritma Sistem](#algoritma-sistem)
-- [Implementasi Kode](#implementasi-kode)
-- [Skematik Rangkaian dan Blok Diagram](#skematik-rangkaian-dan-blok-diagram)
-- [Dokumentasi Model 3D dan Prototipe](#dokumentasi-model-3d-dan-prototipe)
-- [Referensi](#referensi)
 
 ## Latar Belakang dan Tujuan
 
