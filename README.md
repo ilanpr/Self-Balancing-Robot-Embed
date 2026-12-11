@@ -148,13 +148,32 @@ Dalam implementasinya ke driver L298N dan motor DC nanti, ada tiga penyesuaian p
 2. **Kompensasi Deadzone (`PWM_MIN`):** karena adanya gesekan statis gearbox motor DC serta drop tegangan pada transistor L298N, sinyal PWM kecil sering kali belum cukup untuk memutar roda. Nilai $|u(t)|$ yang berada di atas batas toleransi diam akan dinaikkan mulai dari `PWM_MIN` dan dibatasi maksimal sesuai resolusi PWM ESP32 (misalnya `255` pada 8-bit).
 3. **Batas Aman Kemiringan (*Fall Cutoff*):** jika $|\theta(t)|$ sudah melewati sudut jatuh tertentu (misalnya $> 40^\circ$), output motor diputus menjadi $0$ supaya roda tidak berputar terus saat robot tergeletak.
 
+### Parameter Sistem Kontrol & Filter (Berdasarkan Kode Aktual)
+
+* **Filter Sensor (MPU-6050):**
+  * **Hardware DLPF:** Register `0x1A` diatur ke nilai `3` (bandwidth ~44 Hz) untuk meredam getaran mekanis frekuensi tinggi langsung dari chip IMU.
+  * **Complementary Filter:** Koefisien `ALPHA = 0.998` dengan periode pencuplikan `LOOPMS = 2 ms` (500 Hz).
+* **Parameter Akhir PID & Kompensasi:**
+  * **Setpoint Sudut Keseimbangan (`TGT`):** `-0.8°`
+  * **Kp / Ki / Kd:** `166.5` / `0.5` / `1.83` (dengan *low-pass filter* pada suku derivatif `DFILT = 6 ms`)
+  * **Deadzone Motor (`MINL` / `MINR`):** PWM `51` (Kiri) dan `54` (Kanan), dengan batas maksimum `MAXL = 215` dan `MAXR = 218` pada frekuensi PWM `20 kHz`.
+  * **Velocity Loop & Proteksi:** Penguat *trim* kecepatan otomatis `AUTOT = 2.5` (mencegah robot terus melaju/ramp RPM tanpa encoder), batas kemiringan jatuh `FALL_DEG = 35.0°`, dan pembatas laju perubahan output `OUT_SLEW = 8000/s`.
+
 ## Algoritma Sistem
 
-*Bagian ini akan diisi diagram alir kerja sistem, urutan inisialisasi I2C dan PWM, kalibrasi awal MPU-6050, serta catatan proses tuning parameter PID. File pendukungnya akan disimpan di folder [`Algorithm/`](./Algorithm).*
+Sistem memanfaatkan arsitektur **dual-core FreeRTOS** pada ESP32 agar komunikasi Wi-Fi/Web Server tidak mengganggu ketepatan waktu (*determinism*) loop kendali keseimbangan:
+* **Core 1 (`controlTask`):** Berjalan secara *real-time* setiap `2 ms` (500 Hz) khusus untuk membaca I2C MPU-6050, menghitung filter sudut, menjalankan algoritma PID, kompensasi *velocity loop*, kontrol arah (*yaw*), dan membangkitkan sinyal PWM motor.
+* **Core 0 (`loop`):** Menangani *Access Point* Wi-Fi (`kelompok9bsr` di `192.168.4.1`), menyajikan antarmuka web *tuning* dan grafik telemetri, komunikasi Serial, serta penyimpanan profil ke memori NVS (`Preferences`).
 
 ## Implementasi Kode
 
-*Kode program ESP32 akan ditambahkan pada tahap berikutnya di folder [`Code/`](./Code), beserta penjelasan pinout dan cara upload.*
+Program utama dijalankan pada ESP32 DevKitC menggunakan arsitektur *dual-core* FreeRTOS agar proses kendali keseimbangan berjalan secara *real-time* tanpa terganggu komunikasi Wi-Fi:
+
+* **`readTilt()`:** Membaca 14-byte data mentah *accelerometer* dan *gyroscope* dari MPU-6050 via I2C (400 kHz), lalu menghitung sudut kemiringan statis (*pitch*) dan kecepatan sudut rotasi.
+* **`calibrateGyro()`:** Mengambil 400 sampel saat robot diam tegak untuk menghitung nilai *offset* (*bias*) awal *gyroscope* agar pembacaan sudut tidak bergeser (*drift*).
+* **`controlTask()` (Core 1, 500 Hz):** *Loop* kendali utama waktu nyata yang menggabungkan data sensor memakai *Complementary Filter* ($\alpha = 0,998$), mengoreksi pergeseran posisi dengan *velocity loop*, menghitung sinyal kendali **PID** ($K_p=166,5$, $K_i=0,5$, $K_d=1,83$), membatasi lonjakan *output* (*slew limiter*), serta memutus motor otomatis jika robot terjatuh ($> 35^\circ$).
+* **`driveMotor()`:** Mengonversi keluaran PID menjadi sinyal arah dan PWM (20 kHz) ke driver L298N, sekaligus menambahkan kompensasi *deadzone* minimum motor kiri (`51`) dan kanan (`54`) dengan zona halus (*soft-start*).
+* **`setupWeb()` & `loop()` (Core 0):** Menjalankan *Access Point* Wi-Fi (`kelompok9bsr` di `192.168.4.1`) untuk *tuning* parameter PID secara nirkabel, menampilkan grafik telemetri *real-time* (50 Hz), serta menyimpan profil setelan ke memori internal ESP32 (*Preferences*).
 
 ## Skematik Rangkaian dan Blok Diagram
 
